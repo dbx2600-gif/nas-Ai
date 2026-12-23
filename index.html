@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>nas Ai — Asisten AI Multi-Provider</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #090c14;
+      --bg-panel: #101522;
+      --bg-elev: #171d2f;
+      --bg-card: rgba(255, 255, 255, 0.042);
+      --bg-card-hov: rgba(255, 255, 255, 0.08);
+      --bg-input: #0d1220;
+      --bg-code: #060911;
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f1f5f9;
+      --text-2: #94a3b8;
+      --text-3: #64748b;
+      --emerald: #10b981;
+      --cyan: #38bdf8;
+      --violet: #a855f7;
+      --amber: #f59e0b;
+      --danger: #ef4444;
+      --bolt-accent: #38bdf8;
+      --bolt-glow: rgba(56, 189, 248, 0.55);
+      --grad: linear-gradient(135deg, #10b981 0%, #38bdf8 52%, #a855f7 100%);
+      --grad-user: linear-gradient(135deg, #0ea5e9, #6366f1);
+      --radius: 14px;
+      --sidebar-w: 282px;
+      --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    html[data-theme="light"] {
+      --bg: #f3f6fb;
+      --bg-panel: #ffffff;
+      --bg-elev: #e8eef7;
+      --bg-card: rgba(15, 23, 42, 0.038);
+      --bg-card-hov: rgba(15, 23, 42, 0.075);
+      --bg-input: #ffffff;
+      --bg-code: #0b1020;
+      --border: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --text: #0f172a;
+      --text-2: #475569;
+      --text-3: #64748b;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; width: 100%;
+      font-family: var(--font); font-size: 14.5px; line-height: 1.55;
+      color: var(--text); background: var(--bg); overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background:
+        radial-gradient(540px circle at 10% 8%, rgba(16,185,129,0.14), transparent 60%),
+        radial-gradient(540px circle at 92% 10%, rgba(168,85,247,0.14), transparent 60%),
+        radial-gradient(500px circle at 75% 92%, rgba(56,189,248,0.11), transparent 62%);
+    }
+    button, input, textarea, select { font: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: none; padding: 0; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+
+    /* Layout */
+    .app { position: relative; z-index: 1; display: flex; height: 100dvh; width: 100%; overflow: hidden; }
+    .backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.62); z-index: 40; backdrop-filter: blur(2px); }
+    .backdrop.open { display: block; }
+    .drop-overlay {
+      display: none; position: fixed; inset: 0; z-index: 160;
+      background: rgba(9,12,20,0.88); align-items: center; justify-content: center;
+      border: 3px dashed var(--cyan); color: #f8fafc; font-size: 18px; font-weight: 700; text-align: center; padding: 20px;
+    }
+    .drop-overlay.show { display: flex; }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-w); min-width: var(--sidebar-w); height: 100%;
+      background: var(--bg-panel); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; z-index: 50;
+      transition: margin-left .22s ease, transform .22s ease;
+    }
+    .sidebar.collapsed { margin-left: calc(var(--sidebar-w) * -1); }
+    .sb-head { padding: 13px 14px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+    .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 16.5px; letter-spacing: -0.02em; }
+    .brand-grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .sb-actions { padding: 11px 12px; display: flex; flex-direction: column; gap: 9px; }
+    .btn-new {
+      width: 100%; min-height: 42px; border-radius: 12px; background: var(--grad);
+      color: #fff; font-weight: 700; font-size: 13.5px;
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      box-shadow: 0 6px 20px rgba(56,189,248,0.22);
+    }
+    .search-wrap { position: relative; }
+    .search-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; color: var(--text-3); pointer-events: none; }
+    .search-inp {
+      width: 100%; padding: 8px 10px 8px 32px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg-input); font-size: 12.5px; outline: none;
+    }
+    .search-inp:focus { border-color: var(--cyan); }
+    .chat-list { flex: 1; overflow-y: auto; padding: 4px 10px 10px; }
+    .chat-item {
+      display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 11px;
+      border: 1px solid transparent; cursor: pointer; margin-bottom: 3px; color: var(--text-2);
+    }
+    .chat-item:hover { background: var(--bg-card); color: var(--text); }
+    .chat-item.active { background: rgba(56,189,248,0.12); border-color: rgba(56,189,248,0.38); color: var(--text); }
+    .chat-item-main { flex: 1; min-width: 0; }
+    .chat-title { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chat-meta { font-size: 11px; color: var(--text-3); font-family: var(--mono); }
+    .chat-act { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+    .mini-ic { width: 26px; height: 26px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-3); }
+    .mini-ic svg { width: 14px; height: 14px; }
+    .mini-ic:hover { background: var(--bg-card-hov); color: var(--text); }
+    .mini-ic.pinned { color: var(--cyan); }
+    .mini-ic.del:hover { color: var(--danger); }
+    .sb-foot { padding: 10px 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+    .sb-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .sb-tool-btn {
+      padding: 7px 4px; border-radius: 9px; font-size: 11.5px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border); color: var(--text-2);
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    }
+    .sb-tool-btn svg { width: 13px; height: 13px; }
+    .sb-tool-btn:hover { color: var(--text); background: var(--bg-card-hov); }
+
+    /* Main & Topbar */
+    .main { flex: 1; min-width: 0; display: flex; flex-direction: column; height: 100%; }
+    .topbar {
+      padding: 8px 14px; background: var(--bg-panel); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0; z-index: 20;
+    }
+    .tb-row1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: 1; min-width: 0; }
+    .tb-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .tb-icons { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+    .tb-row2 { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+      color: var(--text-2); border: 1px solid transparent; flex-shrink: 0;
+    }
+    .icon-btn:hover { background: var(--bg-card-hov); color: var(--text); border-color: var(--border); }
+    .icon-btn svg { width: 18px; height: 18px; }
+
+    .badge { padding: 2px 8px; border-radius: 99px; font-size: 10.5px; font-weight: 700; border: 1px solid var(--border); white-space: nowrap; letter-spacing: 0.01em; }
+    .badge.live { background: rgba(16,185,129,0.16); color: #34d399; border-color: rgba(16,185,129,0.4); }
+    .badge.proxy { background: rgba(56,189,248,0.16); color: #38bdf8; border-color: rgba(56,189,248,0.42); }
+    .badge.demo { background: rgba(245,158,11,0.16); color: #fbbf24; border-color: rgba(245,158,11,0.4); }
+    .badge.ok { background: rgba(16,185,129,0.16); color: #34d399; border-color: rgba(16,185,129,0.4); }
+    .badge.err { background: rgba(239,68,68,0.16); color: #f87171; border-color: rgba(239,68,68,0.4); }
+    .badge.warn { background: rgba(245,158,11,0.16); color: #fbbf24; border-color: rgba(245,158,11,0.4); }
+    .badge.free { background: rgba(16,185,129,0.14); color: #34d399; border-color: rgba(16,185,129,0.3); }
+    .badge.paid { background: rgba(245,158,11,0.14); color: #fbbf24; border-color: rgba(245,158,11,0.3); }
+    .badge.vis { background: rgba(56,189,248,0.14); color: #38bdf8; border-color: rgba(56,189,248,0.3); }
+
+    .eff-seg { display: inline-flex; padding: 3px; border-radius: 99px; background: var(--bg-card); border: 1px solid var(--border); }
+    .eff-btn { padding: 4px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 700; color: var(--text-2); }
+    .eff-btn.active { background: var(--grad); color: #fff; }
+    .model-select {
+      max-width: 220px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg-elev); font-size: 12px; font-weight: 600; outline: none;
+    }
+
+    /* Chat Area */
+    .chat-scroll { flex: 1; overflow-y: auto; scroll-behavior: smooth; }
+    .chat-wrap { max-width: 850px; margin: 0 auto; padding: 18px 14px 28px; }
+    .welcome { min-height: calc(100dvh - 250px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; }
+    .welcome h1 { margin: 0; font-size: clamp(22px, 5vw, 31px); font-weight: 800; letter-spacing: -0.025em; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .welcome p { margin: 0 0 12px; color: var(--text-2); max-width: 560px; font-size: 13.8px; }
+    .starter-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 680px; }
+    .starter { text-align: left; padding: 12px 14px; border-radius: var(--radius); background: var(--bg-panel); border: 1px solid var(--border); transition: border-color .18s; }
+    .starter:hover { border-color: var(--cyan); background: var(--bg-elev); }
+    .starter b { display: block; font-size: 13px; margin-bottom: 2px; }
+    .starter span { font-size: 12px; color: var(--text-2); }
+
+    .msg-row { display: flex; gap: 10px; margin-bottom: 16px; }
+    .msg-row.user { justify-content: flex-end; }
+    .user-col { max-width: 86%; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+    .user-bubble { background: var(--grad-user); color: #fff; padding: 10px 14px; border-radius: 18px 18px 4px 18px; white-space: pre-wrap; word-break: break-word; }
+    .att-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+    .att-img-msg { width: 108px; height: 80px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border-strong); cursor: zoom-in; }
+    .att-chip-msg { font-size: 11.5px; padding: 4px 9px; border-radius: 8px; background: var(--bg-elev); border: 1px solid var(--border); display: inline-flex; align-items: center; gap: 5px; }
+
+    .ai-card {
+      flex: 1; min-width: 0; background: var(--bg-panel); border: 1px solid var(--border);
+      border-radius: 6px 16px 16px 16px; padding: 13px 15px; position: relative; overflow: hidden;
+    }
+    .ai-card.streaming::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--bolt-accent), #ffffff, var(--bolt-accent), transparent);
+      background-size: 200% 100%; animation: edgeFlash 1.2s linear infinite;
+    }
+    @keyframes edgeFlash { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+    .ai-card.streaming { border-color: color-mix(in srgb, var(--bolt-accent) 55%, transparent); }
+    .ai-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; font-size: 12.5px; font-weight: 700; }
+    .ai-foot { margin-top: 10px; padding-top: 7px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-size: 11px; color: var(--text-3); }
+    .act-btn { padding: 4px 9px; border-radius: 7px; font-size: 11.5px; font-weight: 600; color: var(--text-2); }
+    .act-btn:hover { background: var(--bg-card-hov); color: var(--text); }
+    .meta-pill { padding: 2px 8px; border-radius: 99px; background: var(--bg-card); border: 1px solid var(--border); font-weight: 600; font-family: var(--mono); font-size: 10.5px; }
+
+    /* Plasma Bolt / Electric Conduit Chamber */
+    .storm-chamber {
+      position: relative; display: flex; align-items: center; gap: 14px;
+      padding: 14px 16px; border-radius: 14px; overflow: hidden;
+      background: radial-gradient(240px circle at 20% 50%, color-mix(in srgb, var(--bolt-accent) 22%, transparent), transparent 70%),
+                  linear-gradient(135deg, rgba(16,21,34,0.95), rgba(10,14,26,0.96));
+      border: 1px solid color-mix(in srgb, var(--bolt-accent) 45%, transparent);
+      box-shadow: inset 0 0 24px color-mix(in srgb, var(--bolt-accent) 12%, transparent);
+    }
+    html[data-theme="light"] .storm-chamber {
+      background: radial-gradient(240px circle at 20% 50%, color-mix(in srgb, var(--bolt-accent) 16%, transparent), transparent 70%), #f8fafc;
+    }
+    .storm-reactor { position: relative; width: 52px; height: 52px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .ring-outer, .ring-inner {
+      position: absolute; inset: 0; border-radius: 50%; border: 2px solid transparent;
+    }
+    .ring-outer { border-top-color: var(--bolt-accent); border-right-color: var(--bolt-accent); animation: spinCW 1.4s linear infinite; opacity: 0.9; }
+    .ring-inner { inset: 7px; border-bottom-color: #a855f7; border-left-color: #ffffff; animation: spinCCW 0.95s linear infinite; opacity: 0.85; }
+    @keyframes spinCW { to { transform: rotate(360deg); } }
+    @keyframes spinCCW { to { transform: rotate(-360deg); } }
+    .bolt-svg { width: 28px; height: 28px; filter: drop-shadow(0 0 8px var(--bolt-glow)); animation: boltJitter 0.75s ease-in-out infinite; }
+    @keyframes boltJitter { 0%,100% { transform: scale(0.94); opacity: 0.82; } 45% { transform: scale(1.12); opacity: 1; } 60% { transform: scale(0.98) translateX(1px); } }
+    .storm-sparks { position: absolute; inset: 0; pointer-events: none; }
+    .spark { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: var(--bolt-accent); box-shadow: 0 0 6px var(--bolt-accent); animation: sparkPop 1.2s ease-in-out infinite; }
+    @keyframes sparkPop { 0%,100% { transform: translate(0,0) scale(0.4); opacity: 0; } 50% { transform: translate(var(--dx,6px), var(--dy,-8px)) scale(1.2); opacity: 1; } }
+    .storm-info { flex: 1; min-width: 0; }
+    .storm-title { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .storm-sub { font-size: 11.2px; color: var(--text-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .volt-eq { display: flex; align-items: flex-end; gap: 3px; height: 14px; margin-top: 7px; }
+    .volt-eq i { display: block; width: 4px; border-radius: 2px; background: var(--bolt-accent); animation: eqBar 0.7s ease-in-out infinite alternate; }
+    .volt-eq i:nth-child(2) { animation-delay: 0.1s; height: 60%; }
+    .volt-eq i:nth-child(3) { animation-delay: 0.25s; height: 100%; }
+    .volt-eq i:nth-child(4) { animation-delay: 0.05s; height: 75%; }
+    .volt-eq i:nth-child(5) { animation-delay: 0.3s; height: 45%; }
+    .volt-eq i:nth-child(6) { animation-delay: 0.18s; height: 88%; }
+    @keyframes eqBar { from { transform: scaleY(0.3); opacity: 0.5; } to { transform: scaleY(1); opacity: 1; } }
+    .storm-timer { font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: var(--bolt-accent); flex-shrink: 0; }
+    .min-think { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-2); }
+    .dot-pulse { display: inline-flex; gap: 4px; }
+    .dot-pulse i { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); animation: dp 1s infinite; }
+    .dot-pulse i:nth-child(2){animation-delay:.18s} .dot-pulse i:nth-child(3){animation-delay:.36s}
+    @keyframes dp { 0%,100%{opacity:.3} 50%{opacity:1} }
+
+    /* Markdown & Code */
+    .md { word-break: break-word; line-height: 1.65; }
+    .md p { margin: 0 0 9px; } .md p:last-child { margin-bottom: 0; }
+    .md h1,.md h2,.md h3,.md h4 { margin: 13px 0 6px; line-height: 1.3; letter-spacing: -0.015em; }
+    .md ul,.md ol { margin: 0 0 9px; padding-left: 20px; }
+    .md blockquote { margin: 8px 0; padding: 7px 12px; border-left: 3px solid var(--cyan); background: var(--bg-card); border-radius: 0 8px 8px 0; color: var(--text-2); }
+    .md a { color: var(--cyan); }
+    .md code.ic { font-family: var(--mono); font-size: 0.85em; background: var(--bg-card-hov); padding: 1px 5px; border-radius: 5px; }
+    .tbl-wrap { overflow-x: auto; margin: 9px 0; border: 1px solid var(--border); border-radius: 10px; }
+    .md table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+    .md th,.md td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    .md th { background: var(--bg-card); }
+    .code-blk { margin: 10px 0; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1); background: var(--bg-code); }
+    .code-hdr { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: #0f1526; font-family: var(--mono); font-size: 11px; color: #94a3b8; }
+    .code-hdr-btns { display: flex; gap: 5px; }
+    .code-btn { padding: 3px 8px; border-radius: 6px; font-family: var(--font); font-size: 11px; font-weight: 600; color: #e2e8f0; background: rgba(255,255,255,0.08); }
+    .code-btn:hover { background: rgba(255,255,255,0.18); }
+    .code-btn.active { color: #38bdf8; }
+    .code-blk pre { margin: 0; padding: 12px; overflow-x: auto; font-family: var(--mono); font-size: 12.4px; line-height: 1.58; color: #e2e8f0; white-space: pre; }
+    .code-blk.wrap pre { white-space: pre-wrap; word-break: break-word; }
+    .syn-kw { color: #c084fc; } .syn-str { color: #34d399; } .syn-num { color: #fbbf24; } .syn-com { color: #64748b; font-style: italic; }
+
+    .reason-box { margin-bottom: 9px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); overflow: hidden; }
+    .reason-tgl { width: 100%; padding: 6px 10px; display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--text-2); }
+    .reason-body { display: none; padding: 8px 10px; border-top: 1px solid var(--border); font-size: 12.2px; color: var(--text-2); white-space: pre-wrap; }
+    .reason-box.open .reason-body { display: block; }
+    .err-box { padding: 10px 12px; border-radius: 10px; background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.38); font-size: 13px; display: flex; flex-direction: column; gap: 8px; }
+
+    /* Composer */
+    .composer-wrap { padding: 6px 12px max(10px, env(safe-area-inset-bottom)); flex-shrink: 0; }
+    .composer { max-width: 850px; margin: 0 auto; background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: 20px; padding: 8px 10px; }
+    .composer:focus-within { border-color: var(--cyan); }
+    .att-tray { display: none; flex-wrap: wrap; gap: 7px; padding-bottom: 7px; margin-bottom: 6px; border-bottom: 1px solid var(--border); }
+    .att-tray.show { display: flex; }
+    .att-item { position: relative; display: flex; align-items: center; gap: 7px; padding: 5px 8px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border); font-size: 11.5px; max-width: 220px; }
+    .att-item img { width: 34px; height: 34px; object-fit: cover; border-radius: 6px; }
+    .att-item-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+    .att-rm { position: absolute; top: -6px; right: -6px; width: 19px; height: 19px; border-radius: 50%; background: var(--danger); color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+    .prompt-ta { width: 100%; border: none; background: transparent; resize: none; outline: none; font-size: 14.6px; min-height: 28px; max-height: 140px; padding: 4px; }
+    .comp-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px; }
+    .comp-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .send-btn { width: 38px; height: 38px; border-radius: 50%; background: var(--grad); color: #fff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .send-btn.stop { background: var(--danger); }
+    .meter { max-width: 850px; margin: 5px auto 0; text-align: center; font-size: 11.2px; color: var(--text-3); font-family: var(--mono); display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; }
+
+    /* Buttons & Modals */
+    .btn { min-height: 34px; padding: 6px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border); color: var(--text); display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+    .btn svg { width: 14px; height: 14px; }
+    .btn:hover:not(:disabled) { background: var(--bg-card-hov); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--grad); border: none; color: #fff; }
+    .btn-danger { background: rgba(239,68,68,0.14); border-color: rgba(239,68,68,0.38); color: #f87171; }
+    .btn-sm { min-height: 28px; padding: 4px 10px; font-size: 11.5px; }
+
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 100; align-items: center; justify-content: center; padding: 12px; backdrop-filter: blur(3px); }
+    .modal-bg.open { display: flex; }
+    .modal { width: 100%; max-width: 780px; max-height: 90dvh; background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: 18px; display: flex; flex-direction: column; overflow: hidden; }
+    .modal.sm { max-width: 440px; }
+    .m-head { padding: 13px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .m-head h2 { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .m-body { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .m-foot { padding: 11px 16px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+
+    .tabs { display: flex; gap: 6px; padding: 4px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border); }
+    .tab { flex: 1; padding: 7px; border-radius: 7px; font-size: 12px; font-weight: 700; color: var(--text-2); }
+    .tab.active { background: var(--grad); color: #fff; }
+    .pane { display: none; flex-direction: column; gap: 11px; }
+    .pane.active { display: flex; }
+
+    .p-card { padding: 12px; border-radius: 12px; background: var(--bg-card); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+    .p-card.proxy-card { border-color: rgba(56,189,248,0.38); background: rgba(56,189,248,0.06); }
+    .p-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .f-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .f-grp { display: flex; flex-direction: column; gap: 4px; }
+    .f-grp label { font-size: 11.8px; font-weight: 600; color: var(--text-2); }
+    .inp, .sel, .ta { width: 100%; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg-input); font-size: 12.6px; outline: none; }
+    .inp:focus, .sel:focus, .ta:focus { border-color: var(--cyan); }
+    .p-fb { font-size: 11.8px; font-weight: 600; padding: 6px 9px; border-radius: 8px; display: none; }
+    .p-fb.ok { display: block; background: rgba(16,185,129,0.14); color: #34d399; }
+    .p-fb.err { display: block; background: rgba(239,68,68,0.14); color: #f87171; }
+
+    /* Modern Stats Dashboard */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+    .kpi { padding: 12px; border-radius: 13px; background: var(--bg-card); border: 1px solid var(--border); }
+    .kpi small { font-size: 10.5px; color: var(--text-3); font-weight: 700; display: block; margin-bottom: 4px; }
+    .kpi strong { font-size: 18px; font-weight: 800; font-family: var(--mono); }
+    .stats-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .stat-panel { padding: 13px; border-radius: 13px; background: var(--bg-card); border: 1px solid var(--border); }
+    .stat-panel h3 { margin: 0 0 10px; font-size: 12.8px; font-weight: 700; color: var(--text-2); }
+    .donut-wrap { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; }
+    .legend { display: flex; flex-direction: column; gap: 6px; font-size: 12px; flex: 1; min-width: 130px; }
+    .leg-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 11.5px; }
+    .leg-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+    .bar-chart { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; height: 116px; padding-top: 14px; }
+    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+    .bar-val { font-size: 9.5px; font-family: var(--mono); color: var(--text-3); }
+    .bar-fill { width: 100%; max-width: 28px; border-radius: 6px 6px 2px 2px; background: var(--grad); min-height: 4px; transition: height .3s ease; }
+    .bar-lbl { font-size: 10.5px; color: var(--text-2); font-weight: 600; }
+    .quota-bar { height: 9px; width: 100%; border-radius: 99px; background: var(--bg-elev); overflow: hidden; margin-top: 6px; }
+    .quota-fill { height: 100%; border-radius: 99px; background: var(--grad); transition: width .3s ease; }
+
+    .toasts { position: fixed; top: 12px; right: 12px; z-index: 200; display: flex; flex-direction: column; gap: 7px; pointer-events: none; }
+    .toast { background: var(--bg-elev); border: 1px solid var(--border-strong); border-left: 3px solid var(--emerald); padding: 8px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 600; }
+    .toast.err { border-left-color: var(--danger); }
+    .toast.warn { border-left-color: var(--amber); }
+
+    @media (max-width: 900px) {
+      .sidebar { position: fixed; inset: 0 auto 0 0; margin-left: 0 !important; transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+    }
+    @media (max-width: 767px) {
+      .topbar { flex-direction: column; align-items: stretch; padding: 7px 10px; gap: 6px; }
+      .tb-row2 { justify-content: space-between; }
+      .model-select { max-width: 175px; }
+      .starter-grid, .f-row, .stats-grid-2 { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div id="dropOverlay" class="drop-overlay">Lepaskan file gambar, PDF, atau teks/kode di sini</div>
+
+  <div class="app">
+    <div id="backdrop" class="backdrop"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sb-head">
+        <div class="brand">
+          <svg width="26" height="26" viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="10" fill="url(#gLogo)"/><path d="M18 7l2.8 8.2L29 18l-8.2 2.8L18 29l-2.8-8.2L7 18l8.2-2.8L18 7z" fill="#090c14"/><defs><linearGradient id="gLogo" x1="0" y1="0" x2="36" y2="36"><stop stop-color="#10b981"/><stop offset=".5" stop-color="#38bdf8"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs></svg>
+          <span class="brand-grad">nas Ai</span>
+        </div>
+        <button id="closeSbBtn" class="icon-btn" title="Tutup Sidebar" aria-label="Tutup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="sb-actions">
+        <button id="newChatBtn" class="btn-new">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Obrolan Baru
+        </button>
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="searchInput" class="search-inp" type="search" placeholder="Cari obrolan..." />
+        </div>
+      </div>
+      <div id="chatList" class="chat-list"></div>
+      <div class="sb-foot">
+        <div class="sb-tools">
+          <button id="exportAllBtn" class="sb-tool-btn" title="Ekspor semua riwayat JSON">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Ekspor
+          </button>
+          <button id="importBtn" class="sb-tool-btn" title="Impor riwayat JSON">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Impor
+          </button>
+          <button id="resetChatsBtn" class="sb-tool-btn" style="color:#f87171;" title="Hapus semua riwayat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            Reset
+          </button>
+          <input id="importInp" type="file" accept=".json,application/json" hidden />
+        </div>
+        <button id="sbApiBtn" class="btn" style="width:100%;justify-content:flex-start;">
+          <span id="sbDot" style="width:8px;height:8px;border-radius:50%;background:var(--amber);"></span>
+          <span id="sbStatus">Mode Demo</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main">
+      <header class="topbar">
+        <div class="tb-row1">
+          <div class="tb-left">
+            <button id="menuBtn" class="icon-btn" title="Menu" aria-label="Menu">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <span class="brand-grad" style="font-weight:800;font-size:15.5px;white-space:nowrap;">nas Ai</span>
+            <button id="modeBadge" class="badge demo">Demo</button>
+          </div>
+          <div class="tb-icons">
+            <button id="statsBtn" class="icon-btn" title="Statistik Token" aria-label="Statistik">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            </button>
+            <button id="settingsBtn" class="icon-btn" title="Pengaturan API & Proxy" aria-label="Pengaturan">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+            <button id="exportChatBtn" class="icon-btn" title="Ekspor Obrolan (.md)" aria-label="Ekspor">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </button>
+            <button id="themeBtn" class="icon-btn" title="Ganti Tema" aria-label="Tema">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="tb-row2">
+          <div class="eff-seg" role="group" aria-label="Mode Efisiensi">
+            <button type="button" class="eff-btn" data-eff="hemat">Hemat</button>
+            <button type="button" class="eff-btn active" data-eff="cerdas">Cerdas</button>
+            <button type="button" class="eff-btn" data-eff="maksimal">Maksimal</button>
+          </div>
+          <select id="modelSelect" class="model-select" aria-label="Pilih Model"></select>
+        </div>
+      </header>
+
+      <main id="chatScroll" class="chat-scroll">
+        <div id="chatWrap" class="chat-wrap"></div>
+      </main>
+
+      <footer class="composer-wrap">
+        <div class="composer">
+          <div id="attTray" class="att-tray"></div>
+          <textarea id="promptInput" class="prompt-ta" rows="1" placeholder="Tanyakan apa saja, tempel gambar, atau seret file..."></textarea>
+          <div class="comp-bar">
+            <div class="comp-left">
+              <input id="fileInp" type="file" multiple hidden accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.txt,.md,.csv,.json,.html,.css,.js,.py,.php,.sql,.m3u,.m3u8" />
+              <button id="attachBtn" class="btn btn-sm" title="Lampirkan Gambar, PDF, atau File Teks/Kode">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                Lampirkan
+              </button>
+              <button id="testBoltBtn" class="btn btn-sm" title="Uji Animasi Badai Elektrik">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Uji Petir
+              </button>
+            </div>
+            <button id="sendBtn" class="send-btn" title="Kirim" aria-label="Kirim">
+              <svg id="icSend" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+              <svg id="icStop" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="display:none"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="meter">
+          <span id="meterText">Konteks siap: ~0 tok</span>
+          <span id="meterSaved" style="color:var(--emerald);font-weight:700;"></span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- MODAL PENGATURAN -->
+  <div id="settingsModal" class="modal-bg" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="m-head">
+        <h2>Pengaturan nas Ai</h2>
+        <button id="closeSetBtn" class="icon-btn" aria-label="Tutup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="m-body">
+        <div class="tabs">
+          <button type="button" class="tab active" data-tab="providers">API &amp; Mode Proxy</button>
+          <button type="button" class="tab" data-tab="general">Animasi &amp; Efisiensi</button>
+        </div>
+
+        <div id="paneProviders" class="pane active">
+          <!-- Mode Proxy Cloudflare Worker -->
+          <div class="p-card proxy-card">
+            <div class="p-head">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong>Mode Proxy (Aman untuk Publik)</strong>
+                <span class="badge proxy">Cloudflare Worker</span>
+              </div>
+              <label style="font-size:12px;display:flex;align-items:center;gap:5px;font-weight:600;">
+                <input id="proxyEnabledChk" type="checkbox" /> Aktifkan Proxy
+              </label>
+            </div>
+            <div class="f-grp">
+              <label for="proxyUrlInp">URL Worker Proxy Anda</label>
+              <input id="proxyUrlInp" class="inp" placeholder="nama-worker-anda.workers.dev" autocomplete="off" />
+            </div>
+            <div style="font-size:11.5px;color:var(--text-2);line-height:1.45;">
+              Saat aktif, semua permintaan dikirim ke Worker Proxy Anda <strong>tanpa menyertakan API Key di browser</strong>. Simpan API key asli di menu <em>Secrets</em> Cloudflare Worker agar aman dibuka publik.
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:2px;">
+            <label style="font-size:12.5px;display:flex;align-items:center;gap:6px;font-weight:600;">
+              <input id="autoFailoverChk" type="checkbox" /> Auto-Failover saat error 429/503
+            </label>
+            <button id="openAddProvBtn" class="btn btn-primary btn-sm">+ Tambah Penyedia API Kustom</button>
+          </div>
+          <div id="providersList" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+
+        <div id="paneGeneral" class="pane">
+          <div class="f-row">
+            <div class="f-grp">
+              <label for="animSel">Animasi Berpikir</label>
+              <select id="animSel" class="sel">
+                <option value="storm">Badai Elektrik (Plasma Bolt)</option>
+                <option value="minimal">Minimalis</option>
+                <option value="off">Mati</option>
+              </select>
+            </div>
+            <div class="f-grp">
+              <label for="quotaInp">Target Kuota Token Harian</label>
+              <input id="quotaInp" class="inp" type="number" min="1000" step="10000" value="200000" />
+            </div>
+          </div>
+          <div class="f-row">
+            <div class="f-grp">
+              <label for="histLimInp">Batas Riwayat (Sliding Window)</label>
+              <input id="histLimInp" class="inp" type="number" min="2" max="24" value="8" />
+            </div>
+            <div class="f-grp">
+              <label for="maxTokInp">Max Output Tokens</label>
+              <input id="maxTokInp" class="inp" type="number" min="256" max="32768" step="256" value="4096" />
+            </div>
+          </div>
+          <div class="f-row">
+            <div class="f-grp">
+              <label for="tempInp">Temperature (0 - 2)</label>
+              <input id="tempInp" class="inp" type="number" min="0" max="2" step="0.1" value="0.7" />
+            </div>
+            <div class="f-grp" style="justify-content:flex-end;">
+              <button type="button" id="testBoltSetBtn" class="btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Uji Animasi Badai Elektrik
+              </button>
+            </div>
+          </div>
+          <div class="f-grp">
+            <label for="sysPromptInp">System Prompt</label>
+            <textarea id="sysPromptInp" class="ta" rows="3"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="m-foot">
+        <button id="cancelSetBtn" class="btn">Tutup</button>
+        <button id="saveSetBtn" class="btn btn-primary">Simpan Pengaturan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH PENYEDIA KUSTOM -->
+  <div id="addProvModal" class="modal-bg" role="dialog" aria-modal="true">
+    <div class="modal sm">
+      <div class="m-head">
+        <h2>Tambah Penyedia API Kustom</h2>
+        <button id="closeAddProvBtn" class="icon-btn" aria-label="Tutup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="m-body">
+        <div class="f-grp"><label>Nama Penyedia</label><input id="cpName" class="inp" placeholder="Misal: DeepSeek / Together" /></div>
+        <div class="f-grp"><label>Base URL (OpenAI-compatible)</label><input id="cpUrl" class="inp" placeholder="api.contoh.com/v1" /></div>
+        <div class="f-grp"><label>API Key (opsional)</label><input id="cpKey" class="inp" type="password" placeholder="sk-..." /></div>
+        <div class="f-grp"><label>Model Default</label><input id="cpModel" class="inp" placeholder="nama-model" /></div>
+        <label style="font-size:12.5px;display:flex;align-items:center;gap:6px;"><input id="cpVis" type="checkbox" /> Mendukung Vision (Gambar)</label>
+      </div>
+      <div class="m-foot">
+        <button id="cancelAddProvBtn" class="btn">Batal</button>
+        <button id="saveAddProvBtn" class="btn btn-primary">Tambahkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL STATISTIK -->
+  <div id="statsModal" class="modal-bg" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="m-head">
+        <h2>Dashboard Statistik Prompt &amp; Token</h2>
+        <button id="closeStatsBtn" class="icon-btn" aria-label="Tutup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="statsBody" class="m-body"></div>
+      <div class="m-foot">
+        <button id="resetStatsBtn" class="btn btn-danger btn-sm">Reset Statistik</button>
+        <button id="doneStatsBtn" class="btn btn-primary btn-sm">Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORE_KEY = 'nasai_v2_prod';
+      const MAX_ATT = 5;
+      const TXT_EXTS = new Set(['txt','md','csv','json','html','htm','css','js','py','php','sql','m3u','m3u8','xml','yaml','yml','log']);
+      const DEFAULT_SYS = 'Kamu adalah nas Ai, asisten AI yang cerdas, ramah, dan membantu. Jawab dalam bahasa Indonesia secara jelas, ringkas, dan akurat.';
+
+      const EFF_PRESETS = {
+        hemat:    { historyLimit: 4,  maxTokens: 2048 },
+        cerdas:   { historyLimit: 8,  maxTokens: 4096 },
+        maksimal: { historyLimit: 16, maxTokens: 8192 },
+      };
+
+      const PROV_COLORS = {
+        groq: '#10b981',
+        gemini: '#38bdf8',
+        openrouter: '#a855f7',
+        cerebras: '#f59e0b',
+        mistral: '#fb7185',
+        proxy: '#38bdf8',
+      };
+
+      const DEFAULT_PROVIDERS = [
+        {
+          id: 'groq', name: 'Groq', protocol: 'openai', baseUrl: 'https://api.groq.com/openai/v1',
+          enabled: true, apiKey: '', isCustom: false, vision: false, pdf: false, status: 'nokey',
+          defaultModel: 'openai/gpt-oss-20b',
+          models: [
+            { id: 'openai/gpt-oss-20b', name: 'GPT-OSS 20B', tier: 'free' },
+            { id: 'openai/gpt-oss-120b', name: 'GPT-OSS 120B', tier: 'free' },
+          ],
+        },
+        {
+          id: 'gemini', name: 'Google AI Studio', protocol: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+          enabled: true, apiKey: '', isCustom: false, vision: true, pdf: true, status: 'nokey',
+          defaultModel: 'gemini-3.5-flash-lite',
+          models: [
+            { id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash-Lite', tier: 'free' },
+            { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', tier: 'free' },
+            { id: 'gemini-helium', name: 'Gemini Helium', tier: 'free' },
+            { id: 'gemini-4-neon', name: 'Gemini 4 Neon', tier: 'paid' },
+            { id: 'gemini-4-carbon', name: 'Gemini 4 Carbon', tier: 'paid' },
+          ],
+        },
+        {
+          id: 'openrouter', name: 'OpenRouter', protocol: 'openai', baseUrl: 'https://openrouter.ai/api/v1',
+          enabled: false, apiKey: '', isCustom: false, vision: true, pdf: false, status: 'nokey',
+          defaultModel: 'meta-llama/llama-3.3-70b-instruct:free',
+          models: [
+            { id: 'meta-llama/llama-3.3-70b-instruct:free', name: 'Llama 3.3 70B (:free)', tier: 'free' },
+          ],
+        },
+        {
+          id: 'cerebras', name: 'Cerebras', protocol: 'openai', baseUrl: 'https://api.cerebras.ai/v1',
+          enabled: false, apiKey: '', isCustom: false, vision: false, pdf: false, status: 'nokey',
+          defaultModel: 'llama3.1-8b',
+          models: [
+            { id: 'llama3.1-8b', name: 'Llama 3.1 8B', tier: 'free' },
+          ],
+        },
+        {
+          id: 'mistral', name: 'Mistral', protocol: 'openai', baseUrl: 'https://api.mistral.ai/v1',
+          enabled: false, apiKey: '', isCustom: false, vision: false, pdf: false, status: 'nokey',
+          defaultModel: 'mistral-small-latest',
+          models: [
+            { id: 'mistral-small-latest', name: 'Mistral Small', tier: 'free' },
+          ],
+        },
+      ];
+
+      /* Sanitasi Ketat — Mencegah Error ISO-8859-1 */
+      const sanitizeHeaderValue = (v) => String(v ?? '').replace(/[^\x21-\x7E]/g, '');
+      const sanitizeBaseUrl = (u) => {
+        let s = String(u ?? '').replace(/[^\x21-\x7E]/g, '').replace(/\/+$/, '');
+        if (s && !/^https?:\/\//i.test(s)) s = 'https://' + s;
+        return s;
+      };
+      const $ = (id) => document.getElementById(id);
+      const uid = (p = 'id') => `${p}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+      const escCode = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      const estTok = (t) => t ? Math.max(1, Math.round(t.length / 4)) : 0;
+      const fmtNum = (n) => Number(n || 0).toLocaleString('id-ID');
+
+      function mapHttpError(name, status, detail, modelId) {
+        const d = detail ? ` — ${detail}` : '';
+        if (status === 401 || status === 403) return `API Key ${name} ditolak [${status}]${d}. Periksa key lalu tekan Tes Koneksi.`;
+        if (status === 402) return `Akun/model ${name} memerlukan billing atau saldo habis [402]${d}. Gunakan model Gratis.`;
+        if (status === 404) return `Model "${modelId}" tidak ditemukan di ${name} [404]${d}. Ganti Model Default di Pengaturan.`;
+        if (status === 429) return `Kuota / rate limit ${name} penuh sementara [429]${d}. Tunggu sebentar atau beralih penyedia.`;
+        if (status >= 500) return `Server ${name} sedang sibuk [${status}]${d}. Coba lagi atau beralih penyedia.`;
+        return `Error ${name} [${status}]${d}.`;
+      }
+
+      /* Load & Sanitize State */
+      let saved = {};
+      try { const r = localStorage.getItem(STORE_KEY); if (r) saved = JSON.parse(r); } catch {}
+      function mergeProvs(list) {
+        if (!Array.isArray(list) || !list.length) return JSON.parse(JSON.stringify(DEFAULT_PROVIDERS));
+        const map = new Map(list.map((p) => [p.id, p]));
+        const out = DEFAULT_PROVIDERS.map((dp) => {
+          const sp = map.get(dp.id);
+          const m = sp ? { ...dp, ...sp, models: (Array.isArray(sp.models) && sp.models.length) ? sp.models : dp.models } : JSON.parse(JSON.stringify(dp));
+          m.apiKey = sanitizeHeaderValue(m.apiKey);
+          m.baseUrl = sanitizeBaseUrl(m.baseUrl || dp.baseUrl);
+          return m;
+        });
+        list.filter((p) => p.isCustom).forEach((cp) => out.push({ ...cp, apiKey: sanitizeHeaderValue(cp.apiKey), baseUrl: sanitizeBaseUrl(cp.baseUrl) }));
+        return out;
+      }
+
+      let state = {
+        theme: saved.theme === 'light' ? 'light' : 'dark',
+        settings: {
+          efficiencyMode: 'cerdas', anim: 'storm', autoFailover: true,
+          proxyEnabled: false, proxyUrl: '',
+          dailyQuota: 200000,
+          historyLimit: 8, maxTokens: 4096, temperature: 0.7, systemPrompt: DEFAULT_SYS,
+          activeProviderId: 'groq', activeModelId: 'openai/gpt-oss-20b',
+          ...(saved.settings || {}),
+        },
+        providers: mergeProvs(saved.providers),
+        chats: Array.isArray(saved.chats) ? saved.chats : [],
+        activeChatId: saved.activeChatId || null,
+        stats: Array.isArray(saved.stats) ? saved.stats : [],
+      };
+      const saveState = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {} };
+
+      let pendingAtts = [];
+      let rawCodes = new Map();
+      let isStreaming = false;
+      let abortCtrl = null;
+      let timerId = null;
+      let timerStart = 0;
+
+      const isProxyActive = () => !!(state.settings.proxyEnabled && sanitizeBaseUrl(state.settings.proxyUrl));
+      const readyProvs = () => state.providers.filter((p) => p.enabled && sanitizeHeaderValue(p.apiKey).length > 0);
+      const getChat = () => state.chats.find((c) => c.id === state.activeChatId) || null;
+      function getActiveTarget() {
+        if (isProxyActive()) {
+          return { provider: { id: 'proxy', name: 'Worker Proxy', protocol: 'openai', baseUrl: sanitizeBaseUrl(state.settings.proxyUrl), apiKey: '', isProxy: true }, modelId: state.settings.activeModelId || 'openai/gpt-oss-20b', isDemo: false, isProxy: true };
+        }
+        const ready = readyProvs();
+        if (!ready.length) return { provider: null, modelId: 'demo', isDemo: true, isProxy: false };
+        const p = ready.find((x) => x.id === state.settings.activeProviderId) || ready[0];
+        const m = (p.models || []).find((x) => x.id === state.settings.activeModelId);
+        return { provider: p, modelId: m ? m.id : (p.defaultModel || p.models?.[0]?.id || 'default'), isDemo: false, isProxy: false };
+      }
+
+      function toast(msg, type = 'ok') {
+        const el = document.createElement('div');
+        el.className = `toast ${type}`; el.textContent = msg;
+        $('toasts').appendChild(el);
+        setTimeout(() => el.remove(), 3100);
+      }
+      async function copyStr(txt) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(txt);
+          else { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+          return true;
+        } catch { return false; }
+      }
+      function download(name, content, mime) {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+        a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      }
+
+      /* Safe Single-Pass Syntax Highlighter & Markdown */
+      function highlight(raw, lang) {
+        if (!lang || /^(text|plain)$/i.test(lang)) return escCode(raw);
+        const re = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|#[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b(?:const|let|var|function|return|if|else|for|while|class|new|try|catch|async|await|import|export|default|true|false|null|SELECT|FROM|WHERE|JOIN|ON)\b|\b\d+(?:\.\d+)?\b)/g;
+        const kw = new Set(['const','let','var','function','return','if','else','for','while','class','new','try','catch','async','await','import','export','default','true','false','null','SELECT','FROM','WHERE','JOIN','ON']);
+        let out = '', last = 0, m;
+        while ((m = re.exec(raw)) !== null) {
+          out += escCode(raw.slice(last, m.index));
+          const t = m[0], et = escCode(t);
+          if (t.startsWith('//') || t.startsWith('/*') || t.startsWith('#')) out += `<span class="syn-com">${et}</span>`;
+          else if (/^["'`]/.test(t)) out += `<span class="syn-str">${et}</span>`;
+          else if (kw.has(t)) out += `<span class="syn-kw">${et}</span>`;
+          else if (/^\d/.test(t)) out += `<span class="syn-num">${et}</span>`;
+          else out += et;
+          last = re.lastIndex;
+        }
+        return out + escCode(raw.slice(last));
+      }
+
+      function renderInline(s) {
+        const arr = [];
+        let x = s.replace(/`([^`\n]+)`/g, (_, c) => { const k = `\x00I${arr.length}\x00`; arr.push(`<code class="ic">${c}</code>`); return k; });
+        x = x.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+        x = x.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+        return x.replace(/\x00I(\d+)\x00/g, (_, i) => arr[i] || '');
+      }
+
+      function renderMd(raw) {
+        if (!raw) return '';
+        const blocks = [];
+        const src = raw.replace(/\r\n/g, '\n').replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+          const clean = code.replace(/\n$/, ''), id = uid('cb'); rawCodes.set(id, clean);
+          const k = `\x00B${blocks.length}\x00`;
+          blocks.push(`<div class="code-blk" data-cw="${id}"><div class="code-hdr"><span>${escCode(lang || 'kode')}</span><div class="code-hdr-btns"><button type="button" class="code-btn" data-wrap="${id}">Wrap</button><button type="button" class="code-btn" data-cp="${id}">Salin</button></div></div><pre><code>${highlight(clean, lang)}</code></pre></div>`);
+          return `\n${k}\n`;
+        });
+        const lines = src.split('\n'); let html = '', i = 0;
+        while (i < lines.length) {
+          const l = lines[i], bm = l.trim().match(/^\x00B(\d+)\x00$/);
+          if (bm) { html += blocks[bm[1]]; i++; continue; }
+          if (!l.trim()) { i++; continue; }
+          const hm = l.match(/^(#{1,4})\s+(.*)$/);
+          if (hm) { html += `<h${hm[1].length}>${renderInline(esc(hm[2]))}</h${hm[1].length}>`; i++; continue; }
+          if (/^>\s?/.test(l)) {
+            const q = []; while (i < lines.length && /^>\s?/.test(lines[i])) { q.push(renderInline(esc(lines[i].replace(/^>\s?/, '')))); i++; }
+            html += `<blockquote>${q.join('<br>')}</blockquote>`; continue;
+          }
+          if (l.includes('|') && i + 1 < lines.length && /^\s*\|?[\s:-]+\|[\s|:-]+\|?\s*$/.test(lines[i + 1])) {
+            const pr = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+            const th = pr(l); i += 2; const tr = [];
+            while (i < lines.length && lines[i].includes('|') && lines[i].trim()) { tr.push(pr(lines[i])); i++; }
+            html += `<div class="tbl-wrap"><table><thead><tr>${th.map((h) => `<th>${renderInline(esc(h))}</th>`).join('')}</tr></thead><tbody>${tr.map((r) => `<tr>${r.map((c) => `<td>${renderInline(esc(c))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; continue;
+          }
+          if (/^\s*[-*+]\s+/.test(l)) {
+            html += '<ul>'; while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) { html += `<li>${renderInline(esc(lines[i].replace(/^\s*[-*+]\s+/, '')))}</li>`; i++; } html += '</ul>'; continue;
+          }
+          if (/^\s*\d+\.\s+/.test(l)) {
+            html += '<ol>'; while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) { html += `<li>${renderInline(esc(lines[i].replace(/^\s*\d+\.\s+/, '')))}</li>`; i++; } html += '</ol>'; continue;
+          }
+          const p = []; while (i < lines.length && lines[i].trim() && !/^\x00B\d+\x00$/.test(lines[i].trim()) && !/^(#{1,4})\s+/.test(lines[i])) { p.push(renderInline(esc(lines[i]))); i++; }
+          html += `<p>${p.join('<br>')}</p>`;
+        }
+        return html;
+      }
+
+      const stripThink = (t) => (t || '').replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/<think>[\s\S]*$/gi, '').trim();
+      function splitThink(t) {
+        const m = (t || '').match(/<think>([\s\S]*?)<\/think>/i);
+        if (m) return { r: m[1].trim(), c: t.replace(m[0], '').trim() };
+        return { r: '', c: t || '' };
+      }
+
+      /* Attachments */
+      function compressImg(file) {
+        return new Promise((res, rej) => {
+          if (file.type === 'image/gif') {
+            const fr = new FileReader(); fr.onload = () => res({ dataUrl: fr.result, base64: String(fr.result).split(',')[1], mime: 'image/gif' }); fr.onerror = rej; fr.readAsDataURL(file); return;
+          }
+          const img = new Image(), url = URL.createObjectURL(file);
+          img.onload = () => {
+            URL.revokeObjectURL(url); let w = img.width, h = img.height, max = 1600;
+            if (w > max || h > max) { if (w >= h) { h = Math.round(h * max / w); w = max; } else { w = Math.round(w * max / h); h = max; } }
+            const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(img, 0, 0, w, h);
+            const mime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+            const dataUrl = cv.toDataURL(mime, 0.85);
+            res({ dataUrl, base64: dataUrl.split(',')[1], mime });
+          };
+          img.onerror = rej; img.src = url;
+        });
+      }
+      async function addFiles(list) {
+        for (const f of Array.from(list || [])) {
+          if (pendingAtts.length >= MAX_ATT) { toast('Maksimal 5 lampiran.', 'warn'); break; }
+          const ext = (f.name.split('.').pop() || '').toLowerCase();
+          try {
+            if (/^image\/(png|jpeg|webp|gif)$/i.test(f.type)) {
+              const r = await compressImg(f);
+              pendingAtts.push({ id: uid('a'), kind: 'image', name: f.name || 'gambar.png', mime: r.mime, dataUrl: r.dataUrl, base64: r.base64, tok: 258 });
+            } else if (f.type === 'application/pdf' || ext === 'pdf') {
+              const b64 = await new Promise((rs, rj) => { const fr = new FileReader(); fr.onload = () => rs(String(fr.result).split(',')[1]); fr.onerror = rj; fr.readAsDataURL(f); });
+              pendingAtts.push({ id: uid('a'), kind: 'pdf', name: f.name, mime: 'application/pdf', base64: b64, tok: 1200 });
+            } else if (TXT_EXTS.has(ext) || f.type.startsWith('text/')) {
+              const txt = await f.text();
+              pendingAtts.push({ id: uid('a'), kind: 'text', name: f.name, text: txt, tok: estTok(txt) });
+            } else toast(`Format tidak didukung: ${f.name}`, 'err');
+          } catch { toast(`Gagal membaca ${f.name}`, 'err'); }
+        }
+        renderTray(); updateMeter();
+      }
+      function renderTray() {
+        const el = $('attTray'); el.classList.toggle('show', pendingAtts.length > 0);
+        el.innerHTML = pendingAtts.map((a) => `
+          <div class="att-item">
+            ${a.kind === 'image' ? `<img src="${a.dataUrl}" alt="">` : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`}
+            <span class="att-item-name">${esc(a.name)}</span>
+            <button type="button" class="att-rm" data-rma="${a.id}">&times;</button>
+          </div>`).join('');
+        el.querySelectorAll('[data-rma]').forEach((b) => b.addEventListener('click', () => {
+          pendingAtts = pendingAtts.filter((x) => x.id !== b.dataset.rma); renderTray(); updateMeter();
+        }));
+      }
+
+      /* Context Builder & Token Efficiency */
+      function buildContext(chat, draft = '', draftAtts = []) {
+        const sys = (state.settings.systemPrompt || DEFAULT_SYS).trim();
+        const msgs = (chat ? chat.messages : []).filter((m) => !m.error && (m.role === 'user' || m.role === 'assistant'));
+        const all = (draft || draftAtts.length) ? [...msgs, { role: 'user', content: draft, atts: draftAtts }] : msgs;
+        const fullTok = estTok(sys + all.map((m) => m.content || '').join('')) + all.reduce((s, m) => s + (m.atts || []).reduce((a, x) => a + (x.tok || 0), 0), 0);
+
+        const win = all.slice(-(Number(state.settings.historyLimit) || 8));
+        const openai = [{ role: 'system', content: sys }];
+        const gemini = [];
+
+        win.forEach((m, idx) => {
+          let txt = m.role === 'assistant' ? stripThink(m.content) : (m.content || '');
+          if (m.role === 'assistant' && idx < win.length - 4 && txt.length > 900) txt = txt.slice(0, 900) + '\n[...diringkas...]';
+          const fileTxt = (m.atts || []).filter((a) => a.kind === 'text').map((a) => `\n\n[File: ${a.name}]\n\`\`\`\n${(a.text || '').slice(0, 20000)}\n\`\`\``).join('');
+          const full = txt + fileTxt;
+          const imgs = (m.atts || []).filter((a) => a.kind === 'image');
+          const pdfs = (m.atts || []).filter((a) => a.kind === 'pdf');
+
+          if (m.role === 'user' && imgs.length) {
+            openai.push({ role: 'user', content: [{ type: 'text', text: full || 'Analisis gambar ini.' }, ...imgs.map((im) => ({ type: 'image_url', image_url: { url: im.dataUrl } }))] });
+          } else openai.push({ role: m.role, content: full });
+
+          const gRole = m.role === 'assistant' ? 'model' : 'user';
+          const parts = [{ text: full || ' ' }];
+          if (m.role === 'user') {
+            imgs.forEach((im) => parts.push({ inline_data: { mime_type: im.mime, data: im.base64 } }));
+            pdfs.forEach((pd) => parts.push({ inline_data: { mime_type: 'application/pdf', data: pd.base64 } }));
+          }
+          const prev = gemini[gemini.length - 1];
+          if (prev && prev.role === gRole) prev.parts.push(...parts); else gemini.push({ role: gRole, parts });
+        });
+        while (gemini.length && gemini[gemini.length - 1].role !== 'user') gemini.pop();
+        const optTok = estTok(sys + win.map((m) => m.content || '').join('')) + win.reduce((s, m) => s + (m.atts || []).reduce((a, x) => a + (x.tok || 0), 0), 0);
+        return { openai, gemini, sys, optTok, savedTok: Math.max(0, fullTok - optTok) };
+      }
+
+      /* Plasma Bolt / Badai Elektrik Animation */
+      function setAccentForProvider(provId) {
+        const col = PROV_COLORS[provId] || '#38bdf8';
+        document.documentElement.style.setProperty('--bolt-accent', col);
+        document.documentElement.style.setProperty('--bolt-glow', col + '88');
+      }
+      function thinkHtml(provName, model) {
+        const mode = state.settings.anim || 'storm';
+        if (mode === 'off') return `<span style="color:var(--text-2);font-size:12.5px;">Memproses permintaan...</span>`;
+        if (mode === 'minimal') return `<div class="min-think"><span class="dot-pulse"><i></i><i></i><i></i></span><span>Berpikir...</span><span data-lt="1" style="font-family:var(--mono);color:var(--cyan);">0.0 dtk</span></div>`;
+        return `<div class="storm-chamber">
+          <div class="storm-reactor">
+            <div class="ring-outer"></div>
+            <div class="ring-inner"></div>
+            <svg class="bolt-svg" viewBox="0 0 24 24" fill="none">
+              <path d="M13 1.5L3.5 13.5h7l-1.5 9 11-12.5h-7.2L13 1.5z" fill="var(--bolt-accent)" stroke="#ffffff" stroke-width="1.1" stroke-linejoin="round"/>
+              <path d="M11 8l-3 2M15 11l3-1.5" stroke="#ffffff" stroke-width="0.9" stroke-linecap="round" opacity="0.8"/>
+            </svg>
+            <div class="storm-sparks">
+              <i class="spark" style="top:14%;left:18%;--dx:-9px;--dy:-9px;animation-delay:.1s"></i>
+              <i class="spark" style="top:20%;right:14%;--dx:10px;--dy:-8px;animation-delay:.35s"></i>
+              <i class="spark" style="bottom:18%;left:12%;--dx:-8px;--dy:8px;animation-delay:.55s"></i>
+              <i class="spark" style="bottom:16%;right:16%;--dx:9px;--dy:9px;animation-delay:.22s"></i>
+              <i class="spark" style="top:50%;left:6%;--dx:-11px;--dy:2px;animation-delay:.68s"></i>
+              <i class="spark" style="top:50%;right:6%;--dx:11px;--dy:-2px;animation-delay:.44s"></i>
+              <i class="spark" style="top:6%;left:50%;--dx:2px;--dy:-10px;animation-delay:.78s"></i>
+              <i class="spark" style="bottom:6%;left:50%;--dx:-2px;--dy:10px;animation-delay:.9s"></i>
+            </div>
+          </div>
+          <div class="storm-info">
+            <div class="storm-title">Badai Elektrik · Memproses Prompt…</div>
+            <div class="storm-sub">${esc(provName)} · ${esc((model || '').split('/').pop())}</div>
+            <div class="volt-eq"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+          <span class="storm-timer" data-lt="1">0.0 dtk</span>
+        </div>`;
+      }
+      function startTimer() {
+        stopTimer(); timerStart = performance.now();
+        timerId = setInterval(() => {
+          const el = document.querySelector('[data-lt="1"]');
+          if (el) el.textContent = `${((performance.now() - timerStart) / 1000).toFixed(1)} dtk`;
+        }, 100);
+      }
+      function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+
+      /* UI Sync */
+      function updateHeader() {
+        const proxyOn = isProxyActive();
+        const ready = readyProvs();
+        const cur = getActiveTarget();
+        setAccentForProvider(cur.provider?.id || 'gemini');
+
+        const badge = $('modeBadge');
+        if (proxyOn) { badge.className = 'badge proxy'; badge.textContent = 'Proxy'; $('sbDot').style.background = 'var(--cyan)'; $('sbStatus').textContent = 'Mode Proxy (Aman)'; }
+        else if (!ready.length) { badge.className = 'badge demo'; badge.textContent = 'Demo'; $('sbDot').style.background = 'var(--amber)'; $('sbStatus').textContent = 'Mode Demo'; }
+        else { badge.className = 'badge live'; badge.textContent = 'Live'; $('sbDot').style.background = 'var(--emerald)'; $('sbStatus').textContent = `${ready.length} API Aktif`; }
+
+        document.querySelectorAll('[data-eff]').forEach((b) => b.classList.toggle('active', b.dataset.eff === state.settings.efficiencyMode));
+        const sel = $('modelSelect');
+        if (proxyOn) {
+          sel.innerHTML = `<optgroup label="Worker Proxy">
+            <option value="proxy::openai/gpt-oss-20b" ${cur.modelId==='openai/gpt-oss-20b'?'selected':''}>GPT-OSS 20B</option>
+            <option value="proxy::openai/gpt-oss-120b" ${cur.modelId==='openai/gpt-oss-120b'?'selected':''}>GPT-OSS 120B</option>
+            <option value="proxy::gemini-3.5-flash-lite" ${cur.modelId==='gemini-3.5-flash-lite'?'selected':''}>Gemini 3.5 Flash-Lite</option>
+          </optgroup>`;
+        } else if (!ready.length) {
+          sel.innerHTML = '<option value="demo">Mode Demo</option>';
+        } else {
+          sel.innerHTML = ready.map((p) => `<optgroup label="${esc(p.name)}">${(p.models || []).map((m) => `<option value="${esc(p.id)}::${esc(m.id)}" ${(cur.provider?.id === p.id && cur.modelId === m.id) ? 'selected' : ''}>${esc(m.name || m.id)}${m.tier==='paid'?' (Paid)':''}</option>`).join('')}</optgroup>`).join('');
+        }
+        updateMeter();
+      }
+      function updateMeter() {
+        const draft = $('promptInput').value.trim();
+        const { optTok, savedTok } = buildContext(getChat(), draft, pendingAtts);
+        $('meterText').textContent = (draft || pendingAtts.length) ? `Est. kirim: ~${fmtNum(optTok)} tok` : `Konteks siap: ~${fmtNum(optTok)} tok`;
+        $('meterSaved').textContent = savedTok > 0 ? `· Hemat ~${fmtNum(savedTok)} tok` : '';
+      }
+
+      /* Render Chat List (SVG Line Icons Only) */
+      const IC_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
+      const IC_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
+      const IC_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
+
+      function renderChats() {
+        const q = $('searchInput').value.trim().toLowerCase();
+        const list = state.chats.filter((c) => !q || c.title.toLowerCase().includes(q)).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.updatedAt - a.updatedAt);
+        const el = $('chatList');
+        if (!list.length) { el.innerHTML = `<div style="text-align:center;color:var(--text-3);font-size:12px;padding:24px 10px;">Belum ada riwayat obrolan</div>`; return; }
+        el.innerHTML = list.map((c) => `
+          <div class="chat-item ${c.id === state.activeChatId ? 'active' : ''}" data-cid="${c.id}">
+            <div class="chat-item-main">
+              <div class="chat-title">${c.pinned ? `<span style="color:var(--cyan);display:inline-flex;width:12px;height:12px;">${IC_PIN}</span>` : ''}<span>${esc(c.title)}</span></div>
+              <div class="chat-meta">${c.messages.length} pesan</div>
+            </div>
+            <div class="chat-act">
+              <button class="mini-ic ${c.pinned ? 'pinned' : ''}" data-pin="${c.id}" title="Pin">${IC_PIN}</button>
+              <button class="mini-ic" data-ren="${c.id}" title="Ubah Judul">${IC_EDIT}</button>
+              <button class="mini-ic del" data-del="${c.id}" title="Hapus">${IC_TRASH}</button>
+            </div>
+          </div>`).join('');
+        el.querySelectorAll('[data-cid]').forEach((it) => it.addEventListener('click', (e) => {
+          if (e.target.closest('.chat-act')) return;
+          state.activeChatId = it.dataset.cid; saveState(); renderChats(); renderMsgs(); updateMeter();
+          $('sidebar').classList.remove('open'); $('backdrop').classList.remove('open');
+        }));
+        el.querySelectorAll('[data-pin]').forEach((b) => b.addEventListener('click', (e) => {
+          e.stopPropagation(); const c = state.chats.find((x) => x.id === b.dataset.pin); if (c) { c.pinned = !c.pinned; saveState(); renderChats(); }
+        }));
+        el.querySelectorAll('[data-ren]').forEach((b) => b.addEventListener('click', (e) => {
+          e.stopPropagation(); const c = state.chats.find((x) => x.id === b.dataset.ren); if (!c) return;
+          const nt = prompt('Judul baru:', c.title); if (nt && nt.trim()) { c.title = nt.trim(); saveState(); renderChats(); }
+        }));
+        el.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', (e) => {
+          e.stopPropagation(); state.chats = state.chats.filter((x) => x.id !== b.dataset.del);
+          if (state.activeChatId === b.dataset.del) state.activeChatId = null;
+          saveState(); renderChats(); renderMsgs(); updateMeter();
+        }));
+      }
+
+      function renderMsgs() {
+        const chat = getChat(), wrap = $('chatWrap');
+        if (!chat || !chat.messages.length) {
+          wrap.innerHTML = `<div class="welcome">
+            <h1>Halo, ada yang bisa nas Ai bantu?</h1>
+            <p>Multi-Penyedia API Gratis, Mode Proxy Publik Cloudflare Worker, Upload Gambar/PDF/Kode, Animasi Badai Elektrik &amp; Dashboard Statistik Modern.</p>
+            <div class="starter-grid">
+              <button class="starter" data-st="Buatkan kode Cloudflare Worker proxy untuk Groq dan Gemini API."><b>Cloudflare Worker Proxy</b><span>Aman untuk deploy publik</span></button>
+              <button class="starter" data-st="Jelaskan perbedaan INNER JOIN dan LEFT JOIN di SQL dengan contoh."><b>SQL JOIN Praktis</b><span>Cepat &amp; ringkas</span></button>
+              <button class="starter" data-st="Susun ide konten 7 hari untuk UMKM kopi lokal."><b>Strategi Konten 7 Hari</b><span>Instagram &amp; TikTok</span></button>
+              <button class="starter" data-st="Berikan 5 tips menulis JavaScript modern yang aman dari XSS."><b>Tips JavaScript Aman</b><span>Best practice</span></button>
+            </div></div>`;
+          wrap.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', () => { $('promptInput').value = b.dataset.st; send(); }));
+          return;
+        }
+        rawCodes.clear();
+        wrap.innerHTML = chat.messages.map((m, idx) => {
+          if (m.role === 'user') {
+            const at = (m.atts || []).length ? `<div class="att-chips">${m.atts.map((a) => a.kind === 'image' ? `<img src="${a.dataUrl}" class="att-img-msg" alt="">` : `<span class="att-chip-msg">${esc(a.name)}</span>`).join('')}</div>` : '';
+            return `<div class="msg-row user"><div class="user-col">${at}${m.content ? `<div class="user-bubble">${esc(m.content)}</div>` : ''}<button class="act-btn" data-cpm="${m.id}">Salin</button></div></div>`;
+          }
+          const sp = splitThink(m.content);
+          const rTxt = (m.reasoning || sp.r || '').trim();
+          const live = isStreaming && idx === chat.messages.length - 1;
+          const wait = live && !sp.c;
+          return `<div class="msg-row"><div class="ai-card ${live ? 'streaming' : ''}">
+            <div class="ai-head">
+              <span class="brand-grad">nas Ai</span>
+              <span class="meta-pill">${esc(m.provName || 'Demo')} · ${esc((m.model || '').split('/').pop())}</span>
+              ${m.isDemo ? '<span class="badge demo">Demo</span>' : ''}
+            </div>
+            ${rTxt && !wait ? `<div class="reason-box"><button type="button" class="reason-tgl" data-rt="1"><span>Proses Berpikir</span><span>▾</span></button><div class="reason-body">${esc(rTxt)}</div></div>` : ''}
+            ${m.error ? `<div class="err-box"><div>${esc(m.error)}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" data-retry="${m.id}">Coba Lagi</button>${m.foId ? `<button class="btn btn-sm" data-fo="${m.foId}" data-mid="${m.id}">Pakai ${esc(m.foName)}</button>` : ''}<button class="btn btn-sm" data-oset="1">Pengaturan</button></div></div>`
+              : wait ? thinkHtml(m.provName || 'Demo', m.model || '')
+              : `<div class="md">${renderMd(sp.c)}</div>`}
+            ${!live ? `<div class="ai-foot">
+              <div><button class="act-btn" data-cpm="${m.id}">Salin</button><button class="act-btn" data-reg="${m.id}">Buat Ulang</button></div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                ${m.tokTotal ? `<span class="meta-pill">${fmtNum(m.tokIn)}+${fmtNum(m.tokOut)}=${fmtNum(m.tokTotal)} tok</span>` : ''}
+                ${m.tokCache ? `<span class="meta-pill" style="color:var(--cyan);">Cache ${fmtNum(m.tokCache)}</span>` : ''}
+                ${m.tokSaved ? `<span class="meta-pill" style="color:var(--emerald);">Hemat ~${fmtNum(m.tokSaved)}</span>` : ''}
+              </div></div>` : ''}
+          </div></div>`;
+        }).join('');
+
+        wrap.querySelectorAll('[data-cp]').forEach((b) => b.addEventListener('click', async () => {
+          if (await copyStr(rawCodes.get(b.dataset.cp) || '')) { b.textContent = 'Tersalin!'; setTimeout(() => b.textContent = 'Salin', 1400); }
+        }));
+        wrap.querySelectorAll('[data-wrap]').forEach((b) => b.addEventListener('click', () => {
+          const blk = wrap.querySelector(`[data-cw="${b.dataset.wrap}"]`); if (blk) b.classList.toggle('active', blk.classList.toggle('wrap'));
+        }));
+        wrap.querySelectorAll('[data-rt]').forEach((b) => b.addEventListener('click', () => b.closest('.reason-box').classList.toggle('open')));
+        wrap.querySelectorAll('[data-cpm]').forEach((b) => b.addEventListener('click', async () => {
+          const m = chat.messages.find((x) => x.id === b.dataset.cpm); if (m && await copyStr(stripThink(m.content))) toast('Pesan disalin');
+        }));
+        wrap.querySelectorAll('[data-reg],[data-retry]').forEach((b) => b.addEventListener('click', () => {
+          if (isStreaming) return;
+          const idx = chat.messages.findIndex((x) => x.id === (b.dataset.reg || b.dataset.retry));
+          if (idx >= 0) { chat.messages = chat.messages.slice(0, idx); saveState(); renderMsgs(); generate(chat, null); }
+        }));
+        wrap.querySelectorAll('[data-fo]').forEach((b) => b.addEventListener('click', () => {
+          if (isStreaming) return;
+          const idx = chat.messages.findIndex((x) => x.id === b.dataset.mid);
+          const p = state.providers.find((x) => x.id === b.dataset.fo);
+          if (idx >= 0 && p) { chat.messages = chat.messages.slice(0, idx); saveState(); renderMsgs(); generate(chat, { provider: p, modelId: p.defaultModel || p.models?.[0]?.id }); }
+        }));
+        wrap.querySelectorAll('[data-oset]').forEach((b) => b.addEventListener('click', openSettings));
+        $('chatScroll').scrollTop = $('chatScroll').scrollHeight;
+      }
+
+      /* Streaming Send & Multi-Provider / Proxy */
+      function setStream(v) {
+        isStreaming = v;
+        $('sendBtn').classList.toggle('stop', v);
+        $('icSend').style.display = v ? 'none' : 'block';
+        $('icStop').style.display = v ? 'block' : 'none';
+      }
+      async function send() {
+        if (isStreaming) { if (abortCtrl) abortCtrl.abort(); stopTimer(); return; }
+        const text = $('promptInput').value.trim();
+        if (!text && !pendingAtts.length) return;
+        const atts = [...pendingAtts]; pendingAtts = []; renderTray();
+        $('promptInput').value = ''; $('promptInput').style.height = 'auto';
+        let chat = getChat();
+        if (!chat) { chat = { id: uid('c'), title: (text || atts[0]?.name || 'Obrolan').slice(0, 42), pinned: false, updatedAt: Date.now(), messages: [] }; state.chats.unshift(chat); state.activeChatId = chat.id; }
+        chat.messages.push({ id: uid('m'), role: 'user', content: text, atts, ts: Date.now() });
+        chat.updatedAt = Date.now(); saveState(); renderChats(); renderMsgs(); updateMeter();
+        await generate(chat, null);
+      }
+
+      async function generate(chat, override, tried = new Set()) {
+        const cur = override || getActiveTarget();
+        const prov = cur.provider, modelId = cur.modelId || 'demo', isDemo = !prov;
+        setAccentForProvider(prov?.id || 'gemini');
+        const built = buildContext(chat);
+        const msg = { id: uid('m'), role: 'assistant', content: '', reasoning: '', provName: prov ? prov.name : 'Demo', model: modelId, isDemo, tokIn: 0, tokOut: 0, tokThink: 0, tokCache: 0, tokTotal: 0, tokSaved: built.savedTok, error: null };
+        chat.messages.push(msg); setStream(true); renderMsgs(); startTimer();
+        abortCtrl = new AbortController();
+
+        if (isDemo) {
+          await new Promise((r) => setTimeout(r, 1500));
+          stopTimer();
+          const demoTxt = `**[Mode Demo · nas Ai]**\n\nSemua pembaruan sudah aktif:\n- Font modern **Plus Jakarta Sans** & **JetBrains Mono**\n- Animasi berpikir **Badai Elektrik (Plasma Bolt)**\n- Dashboard statistik **KPI + Donut SVG + Grafik 7 Hari + Kuota Harian**\n- **Mode Proxy (Cloudflare Worker)** untuk deploy publik yang aman\n\n\`\`\`javascript\nconst status = 'nas Ai siap deploy ke Cloudflare Pages!';\nconsole.log(status);\n\`\`\`\n\nBuka **Pengaturan** untuk mengaktifkan **Mode Proxy** atau menambahkan API Key pribadi.`;
+          for (const tk of (demoTxt.match(/(\s+|\S+)/g) || [demoTxt])) {
+            if (abortCtrl.signal.aborted) break;
+            msg.content += tk; renderMsgs(); await new Promise((r) => setTimeout(r, 10));
+          }
+          msg.tokIn = built.optTok; msg.tokOut = estTok(msg.content); msg.tokTotal = msg.tokIn + msg.tokOut;
+          finish(chat, msg); return;
+        }
+
+        tried.add(prov.id);
+        let switched = false;
+        try {
+          if (prov.protocol === 'gemini') await callGemini(prov, modelId, msg, built);
+          else await callOpenAI(prov, modelId, msg, built);
+          if (!prov.isProxy) prov.status = 'ok';
+        } catch (err) {
+          if (err.name === 'AbortError') { if (!msg.content) msg.content = '*(Dihentikan)*'; }
+          else {
+            if (!prov.isProxy) prov.status = 'err';
+            const next = !prov.isProxy ? readyProvs().find((x) => !tried.has(x.id)) : null;
+            if (next && (err.status === 429 || err.status >= 500 || /fetch/i.test(err.message))) {
+              if (state.settings.autoFailover) {
+                switched = true; stopTimer(); chat.messages.pop();
+                toast(`Gagal di ${prov.name}. Failover ke ${next.name}...`, 'warn');
+                await generate(chat, { provider: next, modelId: next.defaultModel || next.models?.[0]?.id }, tried);
+                return;
+              }
+              msg.foId = next.id; msg.foName = next.name;
+            }
+            msg.error = err.message;
+          }
+        } finally { if (!switched) finish(chat, msg, built.optTok); }
+      }
+
+      async function callOpenAI(prov, modelId, msg, built) {
+        const base = sanitizeBaseUrl(prov.baseUrl), key = sanitizeHeaderValue(prov.apiKey);
+        const headers = { 'Content-Type': 'application/json' };
+        if (!prov.isProxy && key) headers.Authorization = `Bearer ${key}`;
+        if (prov.id === 'openrouter') { headers['HTTP-Referer'] = sanitizeHeaderValue(location.origin) || 'https://nas-ai.pages.dev'; headers['X-Title'] = 'nas Ai'; }
+        const body = { model: modelId, messages: built.openai, temperature: Number(state.settings.temperature ?? 0.7), stream: true };
+        if (prov.id === 'groq') { body.max_completion_tokens = Number(state.settings.maxTokens || 4096); body.stream_options = { include_usage: true }; }
+        else body.max_tokens = Number(state.settings.maxTokens || 4096);
+
+        const endpoint = prov.isProxy ? `${base}` : `${base}/chat/completions`;
+        const res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(body), signal: abortCtrl.signal });
+        if (!res.ok) { let d = ''; try { d = (await res.json())?.error?.message || ''; } catch {} const e = new Error(mapHttpError(prov.name, res.status, d, modelId)); e.status = res.status; throw e; }
+        const rd = res.body.getReader(), dec = new TextDecoder(); let buf = '';
+        while (true) {
+          const { value, done } = await rd.read(); if (done) break;
+          buf += dec.decode(value, { stream: true }); const lines = buf.split('\n'); buf = lines.pop() || '';
+          for (const rl of lines) {
+            const l = rl.trim(); if (!l.startsWith('data:')) continue;
+            const d = l.slice(5).trim(); if (!d || d === '[DONE]') continue;
+            try {
+              const j = JSON.parse(d), dl = j.choices?.[0]?.delta;
+              if (dl?.reasoning || dl?.reasoning_content) msg.reasoning += (dl.reasoning || dl.reasoning_content);
+              if (dl?.content) { if (!msg.content) stopTimer(); msg.content += dl.content; renderMsgs(); }
+              const u = j.usage || j.x_groq?.usage;
+              if (u) {
+                msg.tokIn = u.prompt_tokens || 0; msg.tokOut = u.completion_tokens || 0;
+                msg.tokTotal = u.total_tokens || (msg.tokIn + msg.tokOut);
+                msg.tokCache = u.prompt_tokens_details?.cached_tokens || 0;
+                msg.tokThink = u.completion_tokens_details?.reasoning_tokens || 0;
+              }
+            } catch {}
+          }
+        }
+      }
+
+      async function callGemini(prov, modelId, msg, built) {
+        let base = sanitizeBaseUrl(prov.baseUrl); if (!base.endsWith('/v1beta')) base += '/v1beta';
+        const key = sanitizeHeaderValue(prov.apiKey);
+        const genCfg = { maxOutputTokens: Number(state.settings.maxTokens || 4096) };
+        if (!modelId.includes('gemini-3.5-flash-lite')) genCfg.temperature = Number(state.settings.temperature ?? 0.7);
+        const payload = { systemInstruction: { parts: [{ text: built.sys }] }, contents: built.gemini, generationConfig: genCfg };
+
+        const res = await fetch(`${base}/models/${encodeURIComponent(modelId)}:streamGenerateContent?alt=sse`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify(payload), signal: abortCtrl.signal,
+        });
+        if (!res.ok) { let d = ''; try { d = (await res.json())?.error?.message || ''; } catch {} const e = new Error(mapHttpError(prov.name, res.status, d, modelId)); e.status = res.status; throw e; }
+        const rd = res.body.getReader(), dec = new TextDecoder(); let buf = '';
+        while (true) {
+          const { value, done } = await rd.read(); if (done) break;
+          buf += dec.decode(value, { stream: true }); const lines = buf.split('\n'); buf = lines.pop() || '';
+          for (const rl of lines) {
+            const l = rl.trim(); if (!l.startsWith('data:')) continue;
+            const d = l.slice(5).trim(); if (!d || d === '[DONE]') continue;
+            try {
+              const j = JSON.parse(d), parts = j.candidates?.[0]?.content?.parts || [];
+              for (const pt of parts) {
+                if (pt.thought && pt.text) msg.reasoning += pt.text;
+                else if (pt.text) { if (!msg.content) stopTimer(); msg.content += pt.text; renderMsgs(); }
+              }
+              const um = j.usageMetadata;
+              if (um) {
+                msg.tokIn = um.promptTokenCount || 0; msg.tokCache = um.cachedContentTokenCount || 0;
+                msg.tokThink = um.thoughtsTokenCount || 0; msg.tokOut = um.candidatesTokenCount || 0;
+                msg.tokTotal = um.totalTokenCount || (msg.tokIn + msg.tokOut + msg.tokThink);
+              }
+            } catch {}
+          }
+        }
+      }
+
+      function finish(chat, msg, fallbackIn = 0) {
+        stopTimer(); abortCtrl = null; setStream(false);
+        if (!msg.error && !msg.tokTotal) { msg.tokIn = fallbackIn; msg.tokOut = estTok(msg.content); msg.tokTotal = msg.tokIn + msg.tokOut; }
+        if (!msg.error) state.stats.push({ ts: Date.now(), prov: msg.provName, model: msg.model, tokIn: msg.tokIn, tokOut: msg.tokOut, tokThink: msg.tokThink || 0, tokCache: msg.tokCache || 0, tokTotal: msg.tokTotal, tokSaved: msg.tokSaved || 0, demo: !!msg.isDemo });
+        chat.updatedAt = Date.now(); saveState(); renderChats(); renderMsgs(); updateHeader();
+      }
+
+      /* Providers Settings UI */
+      function renderProviders() {
+        $('providersList').innerHTML = state.providers.map((p) => {
+          const stCls = p.status === 'ok' ? 'ok' : p.status === 'err' ? 'err' : 'warn';
+          const stTxt = p.status === 'ok' ? 'Terhubung' : p.status === 'err' ? 'Error' : p.apiKey ? 'Belum dites' : 'Belum ada key';
+          const modelBadges = p.id === 'gemini' ? `<span class="badge free">3 Gratis</span><span class="badge paid">2 Paid Only</span>` : `<span class="badge free">Gratis</span>`;
+          return `<div class="p-card">
+            <div class="p-head">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong>${esc(p.name)}</strong>
+                ${modelBadges}
+                ${p.vision ? '<span class="badge vis">Vision</span>' : ''}
+                ${p.pdf ? '<span class="badge vis">PDF</span>' : ''}
+                <span class="badge ${stCls}" data-pst="${p.id}">${stTxt}</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                ${p.isCustom ? `<button class="btn btn-danger btn-sm" data-pdel="${p.id}">Hapus</button>` : ''}
+                <label style="font-size:12px;display:flex;align-items:center;gap:4px;"><input type="checkbox" data-pen="${p.id}" ${p.enabled ? 'checked' : ''} /> Aktif</label>
+              </div>
+            </div>
+            <div class="f-row">
+              <div class="f-grp"><label>API Key</label><input class="inp" type="password" data-pk="${p.id}" value="${esc(p.apiKey)}" placeholder="Tempel API Key..." autocomplete="off" /></div>
+              <div class="f-grp"><label>Model Default</label><input class="inp" data-pm="${p.id}" value="${esc(p.defaultModel)}" /></div>
+            </div>
+            <div class="f-grp"><label>Base URL</label><input class="inp" data-pu="${p.id}" value="${esc(p.baseUrl)}" /></div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button class="btn btn-primary btn-sm" data-pt="${p.id}">Tes Koneksi &amp; Muat Model</button>
+            </div>
+            <div class="p-fb" data-pfb="${p.id}"></div>
+          </div>`;
+        }).join('');
+
+        $('providersList').querySelectorAll('[data-pen]').forEach((el) => el.addEventListener('change', () => {
+          const p = state.providers.find((x) => x.id === el.dataset.pen); if (p) p.enabled = el.checked;
+        }));
+        $('providersList').querySelectorAll('[data-pk]').forEach((el) => {
+          const clean = () => { const c = sanitizeHeaderValue(el.value); if (c !== el.value) { el.value = c; toast('Karakter tersembunyi dibersihkan.', 'warn'); } const p = state.providers.find((x) => x.id === el.dataset.pk); if (p) p.apiKey = c; };
+          el.addEventListener('input', clean); el.addEventListener('paste', () => setTimeout(clean, 0));
+        });
+        $('providersList').querySelectorAll('[data-pu]').forEach((el) => el.addEventListener('input', () => {
+          const p = state.providers.find((x) => x.id === el.dataset.pu); if (p) p.baseUrl = sanitizeBaseUrl(el.value);
+        }));
+        $('providersList').querySelectorAll('[data-pm]').forEach((el) => el.addEventListener('input', () => {
+          const p = state.providers.find((x) => x.id === el.dataset.pm);
+          if (p) { p.defaultModel = el.value.trim(); if (p.defaultModel && !p.models.some((m) => m.id === p.defaultModel)) p.models.unshift({ id: p.defaultModel, name: p.defaultModel, tier: 'free' }); }
+        }));
+        $('providersList').querySelectorAll('[data-pdel]').forEach((b) => b.addEventListener('click', () => {
+          state.providers = state.providers.filter((x) => x.id !== b.dataset.pdel); saveState(); renderProviders(); updateHeader();
+        }));
+        $('providersList').querySelectorAll('[data-pt]').forEach((b) => b.addEventListener('click', () => testProv(b.dataset.pt, b)));
+      }
+
+      async function testProv(id, btn) {
+        const p = state.providers.find((x) => x.id === id); if (!p) return;
+        const fb = document.querySelector(`[data-pfb="${id}"]`), st = document.querySelector(`[data-pst="${id}"]`);
+        p.apiKey = sanitizeHeaderValue(p.apiKey); p.baseUrl = sanitizeBaseUrl(p.baseUrl);
+        if (!p.apiKey) { fb.className = 'p-fb err'; fb.textContent = 'Isi API Key terlebih dahulu.'; return; }
+        btn.disabled = true; btn.textContent = 'Menguji...';
+        try {
+          if (p.protocol === 'gemini') {
+            let base = p.baseUrl; if (!base.endsWith('/v1beta')) base += '/v1beta';
+            const res = await fetch(`${base}/models?pageSize=40`, { headers: { 'x-goog-api-key': p.apiKey } });
+            if (!res.ok) { let d = ''; try { d = (await res.json())?.error?.message || ''; } catch {} throw new Error(mapHttpError(p.name, res.status, d, p.defaultModel)); }
+            const j = await res.json();
+            const list = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes('generateContent')).map((m) => {
+              const mid = m.name.replace(/^models\//, '');
+              return { id: mid, name: m.displayName || mid, tier: /neon|carbon/i.test(mid) ? 'paid' : 'free' };
+            });
+            if (list.length) p.models = list;
+          } else {
+            const h = { Authorization: `Bearer ${p.apiKey}` };
+            if (p.id === 'openrouter') { h['HTTP-Referer'] = sanitizeHeaderValue(location.origin) || 'https://nas-ai.pages.dev'; h['X-Title'] = 'nas Ai'; }
+            const res = await fetch(`${p.baseUrl}/models`, { headers: h });
+            if (!res.ok) { let d = ''; try { d = (await res.json())?.error?.message || ''; } catch {} throw new Error(mapHttpError(p.name, res.status, d, p.defaultModel)); }
+            const j = await res.json();
+            const list = (j.data || []).filter((m) => m?.id && !/(whisper|tts|audio|embedding)/i.test(m.id)).slice(0, 30).map((m) => ({ id: m.id, name: m.id.split('/').pop(), tier: 'free' }));
+            if (list.length) p.models = list;
+          }
+          p.status = 'ok'; p.enabled = true; saveState();
+          st.className = 'badge ok'; st.textContent = 'Terhubung';
+          fb.className = 'p-fb ok'; fb.textContent = `Terhubung! ${p.models.length} model siap dipakai.`;
+          updateHeader();
+        } catch (err) {
+          p.status = 'err'; saveState(); st.className = 'badge err'; st.textContent = 'Error';
+          fb.className = 'p-fb err'; fb.textContent = err.message;
+        } finally { btn.disabled = false; btn.textContent = 'Tes Koneksi & Muat Model'; }
+      }
+
+      function openSettings() {
+        $('proxyEnabledChk').checked = !!state.settings.proxyEnabled;
+        $('proxyUrlInp').value = state.settings.proxyUrl || '';
+        $('autoFailoverChk').checked = !!state.settings.autoFailover;
+        $('animSel').value = state.settings.anim || 'storm';
+        $('quotaInp').value = state.settings.dailyQuota || 200000;
+        $('histLimInp').value = state.settings.historyLimit || 8;
+        $('maxTokInp').value = state.settings.maxTokens || 4096;
+        $('tempInp').value = state.settings.temperature ?? 0.7;
+        $('sysPromptInp').value = state.settings.systemPrompt || DEFAULT_SYS;
+        renderProviders(); $('settingsModal').classList.add('open');
+      }
+
+      /* Modern Statistics Dashboard (KPI + Donut SVG + 7-Day Bar Chart + Daily Quota) */
+      function renderStats() {
+        const logs = state.stats;
+        const tot = logs.reduce((s, l) => s + (l.tokTotal || 0), 0);
+        const inp = logs.reduce((s, l) => s + (l.tokIn || 0), 0);
+        const out = logs.reduce((s, l) => s + (l.tokOut || 0), 0);
+        const cache = logs.reduce((s, l) => s + (l.tokCache || 0), 0);
+        const think = logs.reduce((s, l) => s + (l.tokThink || 0), 0);
+        const savedT = logs.reduce((s, l) => s + (l.tokSaved || 0), 0);
+        const hitRate = inp > 0 ? Math.round((cache / inp) * 100) : 0;
+
+        // Donut SVG
+        const netIn = Math.max(0, inp - cache);
+        const sumParts = Math.max(1, netIn + cache + think + out);
+        const segs = [
+          { lbl: 'Input', val: netIn, col: '#10b981' },
+          { lbl: 'Cache', val: cache, col: '#38bdf8' },
+          { lbl: 'Thinking', val: think, col: '#a855f7' },
+          { lbl: 'Output', val: out, col: '#f59e0b' },
+        ];
+        const r = 42, circ = 2 * Math.PI * r;
+        let offset = 0;
+        const circles = segs.map((sg) => {
+          const frac = sg.val / sumParts;
+          const len = frac * circ;
+          const el = `<circle cx="56" cy="56" r="${r}" fill="none" stroke="${sg.col}" stroke-width="14" stroke-dasharray="${len.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" />`;
+          offset += len;
+          return el;
+        }).join('');
+
+        // 7-Day Bar Chart
+        const days = [];
+        const dayNames = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+        for (let d = 6; d >= 0; d--) {
+          const dt = new Date(); dt.setHours(0,0,0,0); dt.setDate(dt.getDate() - d);
+          const start = dt.getTime(), end = start + 86400000;
+          const val = logs.filter((l) => l.ts >= start && l.ts < end).reduce((s, l) => s + (l.tokTotal || 0), 0);
+          days.push({ lbl: dayNames[dt.getDay()], val });
+        }
+        const maxDay = Math.max(1, ...days.map((d) => d.val));
+        const todayTok = days[6].val;
+        const quota = Number(state.settings.dailyQuota || 200000);
+        const qPct = Math.min(100, Math.round((todayTok / quota) * 100));
+
+        const byM = {};
+        logs.forEach((l) => { const k = `${l.prov} · ${l.model}`; if (!byM[k]) byM[k] = { prov: l.prov, model: l.model, req: 0, tok: 0 }; byM[k].req++; byM[k].tok += l.tokTotal || 0; });
+        const rows = Object.values(byM).sort((a, b) => b.tok - a.tok);
+
+        $('statsBody').innerHTML = `
+          <div class="kpi-grid">
+            <div class="kpi"><small>TOTAL PROMPT</small><strong>${fmtNum(logs.length)}</strong></div>
+            <div class="kpi"><small>TOTAL TOKEN</small><strong>${fmtNum(tot)}</strong></div>
+            <div class="kpi"><small>CACHE HIT RATE</small><strong style="color:var(--cyan);">${hitRate}%</strong></div>
+            <div class="kpi"><small>EST. DIHEMAT</small><strong style="color:var(--emerald);">~${fmtNum(savedT)}</strong></div>
+          </div>
+
+          <div class="stat-panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;">
+              <strong>Kuota Harian</strong>
+              <span style="font-family:var(--mono);color:var(--text-2);">${fmtNum(todayTok)} / ${fmtNum(quota)} tok (${qPct}%)</span>
+            </div>
+            <div class="quota-bar"><div class="quota-fill" style="width:${qPct}%"></div></div>
+          </div>
+
+          <div class="stats-grid-2">
+            <div class="stat-panel">
+              <h3>Distribusi Token</h3>
+              <div class="donut-wrap">
+                <svg width="112" height="112" viewBox="0 0 112 112" style="transform:rotate(-90deg);">
+                  <circle cx="56" cy="56" r="${r}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="14"/>
+                  ${tot > 0 ? circles : ''}
+                </svg>
+                <div class="legend">
+                  ${segs.map((sg) => {
+                    const pct = tot > 0 ? Math.round((sg.val / sumParts) * 100) : 0;
+                    return `<div class="leg-row"><span><i class="leg-dot" style="background:${sg.col}"></i>${sg.lbl}</span><span>${fmtNum(sg.val)} (${pct}%)</span></div>`;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+            <div class="stat-panel">
+              <h3>7 Hari Terakhir</h3>
+              <div class="bar-chart">
+                ${days.map((d) => {
+                  const h = d.val > 0 ? Math.max(8, Math.round((d.val / maxDay) * 76)) : 4;
+                  const shortV = d.val >= 1000 ? `${(d.val / 1000).toFixed(1)}k` : d.val;
+                  return `<div class="bar-col"><span class="bar-val">${shortV}</span><div class="bar-fill" style="height:${h}px"></div><span class="bar-lbl">${d.lbl}</span></div>`;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="stat-panel" style="padding:0;overflow:hidden;">
+            ${rows.length ? `<table style="width:100%;border-collapse:collapse;font-size:12.3px;"><thead><tr style="background:rgba(255,255,255,0.03);"><th style="padding:9px 12px;text-align:left;">Penyedia</th><th style="padding:9px 12px;text-align:left;">Model</th><th style="padding:9px 12px;text-align:left;">Prompt</th><th style="padding:9px 12px;text-align:left;">Token</th></tr></thead><tbody>${rows.map((r) => `<tr><td style="padding:8px 12px;border-top:1px solid var(--border);">${esc(r.prov)}</td><td style="padding:8px 12px;border-top:1px solid var(--border);font-family:var(--mono);font-size:11.5px;">${esc(r.model)}</td><td style="padding:8px 12px;border-top:1px solid var(--border);font-family:var(--mono);">${r.req}</td><td style="padding:8px 12px;border-top:1px solid var(--border);font-family:var(--mono);">${fmtNum(r.tok)}</td></tr>`).join('')}</tbody></table>` : '<div style="padding:14px;color:var(--text-3);font-size:12.5px;">Belum ada data statistik pemakaian.</div>'}
+          </div>`;
+      }
+
+      /* Run Test Bolt */
+      function runBoltTest() {
+        if (isStreaming) return;
+        let chat = getChat();
+        if (!chat) { chat = { id: uid('c'), title: 'Uji Badai Elektrik', pinned: false, updatedAt: Date.now(), messages: [] }; state.chats.unshift(chat); state.activeChatId = chat.id; }
+        const cur = getActiveTarget();
+        setAccentForProvider(cur.provider?.id || 'gemini');
+        const m = { id: uid('m'), role: 'assistant', content: '', provName: cur.provider ? cur.provider.name : 'Demo', model: cur.modelId || 'plasma-bolt', isDemo: true };
+        chat.messages.push(m); setStream(true); renderMsgs(); startTimer();
+        setTimeout(() => {
+          stopTimer(); m.content = 'Animasi **Badai Elektrik (Plasma Bolt)** selesai diuji — ringan, responsif, dan mulus!';
+          setStream(false); saveState(); renderMsgs();
+        }, 2800);
+      }
+
+      /* Events */
+      $('menuBtn').addEventListener('click', () => {
+        if (window.innerWidth <= 900) { $('sidebar').classList.add('open'); $('backdrop').classList.add('open'); }
+        else $('sidebar').classList.toggle('collapsed');
+      });
+      $('closeSbBtn').addEventListener('click', () => { $('sidebar').classList.remove('open'); $('backdrop').classList.remove('open'); $('sidebar').classList.add('collapsed'); });
+      $('backdrop').addEventListener('click', () => { $('sidebar').classList.remove('open'); $('backdrop').classList.remove('open'); });
+      $('themeBtn').addEventListener('click', () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', state.theme); saveState(); });
+      $('newChatBtn').addEventListener('click', () => { state.activeChatId = null; saveState(); renderChats(); renderMsgs(); updateMeter(); $('sidebar').classList.remove('open'); $('backdrop').classList.remove('open'); });
+      $('searchInput').addEventListener('input', renderChats);
+      $('modeBadge').addEventListener('click', openSettings);
+      $('sbApiBtn').addEventListener('click', openSettings);
+      $('settingsBtn').addEventListener('click', openSettings);
+      $('closeSetBtn').addEventListener('click', () => $('settingsModal').classList.remove('open'));
+      $('cancelSetBtn').addEventListener('click', () => $('settingsModal').classList.remove('open'));
+      $('saveSetBtn').addEventListener('click', () => {
+        state.settings.proxyEnabled = $('proxyEnabledChk').checked;
+        state.settings.proxyUrl = sanitizeBaseUrl($('proxyUrlInp').value);
+        state.settings.autoFailover = $('autoFailoverChk').checked;
+        state.settings.anim = $('animSel').value;
+        state.settings.dailyQuota = Math.max(1000, Number($('quotaInp').value) || 200000);
+        state.settings.historyLimit = Number($('histLimInp').value) || 8;
+        state.settings.maxTokens = Number($('maxTokInp').value) || 4096;
+        state.settings.temperature = Number($('tempInp').value) || 0.7;
+        state.settings.systemPrompt = $('sysPromptInp').value || DEFAULT_SYS;
+        saveState(); updateHeader(); $('settingsModal').classList.remove('open'); toast('Pengaturan disimpan.');
+      });
+      document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === b));
+        $('paneProviders').classList.toggle('active', b.dataset.tab === 'providers');
+        $('paneGeneral').classList.toggle('active', b.dataset.tab === 'general');
+      }));
+      document.querySelectorAll('[data-eff]').forEach((b) => b.addEventListener('click', () => {
+        const m = b.dataset.eff; state.settings.efficiencyMode = m;
+        state.settings.historyLimit = EFF_PRESETS[m].historyLimit; state.settings.maxTokens = EFF_PRESETS[m].maxTokens;
+        saveState(); updateHeader(); toast(`Mode ${m.toUpperCase()} aktif`);
+      }));
+      $('modelSelect').addEventListener('change', (e) => {
+        const [pid, mid] = e.target.value.split('::');
+        if (pid && mid) { state.settings.activeProviderId = pid; state.settings.activeModelId = mid; setAccentForProvider(pid); saveState(); }
+      });
+
+      $('openAddProvBtn').addEventListener('click', () => $('addProvModal').classList.add('open'));
+      $('closeAddProvBtn').addEventListener('click', () => $('addProvModal').classList.remove('open'));
+      $('cancelAddProvBtn').addEventListener('click', () => $('addProvModal').classList.remove('open'));
+      $('saveAddProvBtn').addEventListener('click', () => {
+        const name = $('cpName').value.trim(), baseUrl = sanitizeBaseUrl($('cpUrl').value);
+        if (!name || !baseUrl) return toast('Nama dan Base URL wajib diisi.', 'err');
+        const mdl = $('cpModel').value.trim() || 'default-model';
+        state.providers.push({ id: uid('p'), name, protocol: 'openai', baseUrl, apiKey: sanitizeHeaderValue($('cpKey').value), enabled: true, isCustom: true, vision: $('cpVis').checked, pdf: false, status: 'nokey', defaultModel: mdl, models: [{ id: mdl, name: mdl, tier: 'free' }] });
+        saveState(); $('addProvModal').classList.remove('open'); renderProviders(); updateHeader(); toast(`${name} ditambahkan.`);
+      });
+
+      $('statsBtn').addEventListener('click', () => { renderStats(); $('statsModal').classList.add('open'); });
+      $('closeStatsBtn').addEventListener('click', () => $('statsModal').classList.remove('open'));
+      $('doneStatsBtn').addEventListener('click', () => $('statsModal').classList.remove('open'));
+      $('resetStatsBtn').addEventListener('click', () => { state.stats = []; saveState(); renderStats(); toast('Statistik direset.'); });
+
+      $('exportChatBtn').addEventListener('click', () => {
+        const c = getChat(); if (!c || !c.messages.length) return toast('Belum ada pesan.', 'warn');
+        download('nas-ai.md', `# ${c.title}\n\n` + c.messages.map((m) => `### ${m.role === 'user' ? 'Anda' : 'nas Ai'}\n\n${m.content}`).join('\n\n---\n\n'), 'text/markdown');
+      });
+      $('exportAllBtn').addEventListener('click', () => download('nas-ai-backup.json', JSON.stringify({ chats: state.chats, stats: state.stats }, null, 2), 'application/json'));
+      $('importBtn').addEventListener('click', () => $('importInp').click());
+      $('importInp').addEventListener('change', async (e) => {
+        const f = e.target.files?.[0]; if (!f) return;
+        try { const d = JSON.parse(await f.text()); state.chats = [...(d.chats || []), ...state.chats]; saveState(); renderChats(); toast('Riwayat diimpor.'); } catch { toast('JSON tidak valid.', 'err'); }
+        e.target.value = '';
+      });
+      $('resetChatsBtn').addEventListener('click', () => { state.chats = []; state.activeChatId = null; saveState(); renderChats(); renderMsgs(); updateMeter(); toast('Riwayat dihapus.'); });
+
+      $('attachBtn').addEventListener('click', () => $('fileInp').click());
+      $('fileInp').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
+      window.addEventListener('dragover', (e) => { e.preventDefault(); $('dropOverlay').classList.add('show'); });
+      window.addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('dropOverlay').classList.remove('show'); });
+      window.addEventListener('drop', (e) => { e.preventDefault(); $('dropOverlay').classList.remove('show'); if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files); });
+      $('promptInput').addEventListener('paste', (e) => {
+        const imgs = Array.from(e.clipboardData?.items || []).filter((i) => i.type.startsWith('image/')).map((i) => i.getAsFile()).filter(Boolean);
+        if (imgs.length) addFiles(imgs);
+      });
+
+      $('testBoltBtn').addEventListener('click', runBoltTest);
+      $('testBoltSetBtn').addEventListener('click', () => { $('settingsModal').classList.remove('open'); runBoltTest(); });
+
+      $('promptInput').addEventListener('input', () => { $('promptInput').style.height = 'auto'; $('promptInput').style.height = Math.min($('promptInput').scrollHeight, 140) + 'px'; updateMeter(); });
+      $('promptInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+      $('sendBtn').addEventListener('click', send);
+
+      /* Init */
+      document.documentElement.setAttribute('data-theme', state.theme);
+      updateHeader();
+      renderChats();
+      renderMsgs();
+    })();
+  </script>
+</body>
+</html>
